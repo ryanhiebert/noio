@@ -20,7 +20,7 @@ from noio.selectable import SelectorGuard, selectable, selectors
 
 @selectable
 @contextmanager
-def ready(guard: SelectorGuard[str], value: str) -> Iterator[None]:
+def ready(guard: SelectorGuard[str], /, value: str) -> Iterator[None]:
     with selectors(guard) as (selector,):
         if selector is not None:
             selector.result(value)
@@ -32,6 +32,8 @@ assert select(ready.select("first"), ready.select("second")) == (0, "first")
 
 A direct call selects that one operation and returns its value.
 `.select(...)` captures the arguments without registering the operation.
+Declare the guard and any method receiver as positional-only.
+The wrapper supplies them positionally.
 
 For a method that also supports coroutine calls, use [noio.contextmanager](contextlib.md).
 `.fn` forwards to that callable to customize its ordinary generator implementation:
@@ -43,14 +45,14 @@ import noio
 class Greeter:
     @selectable
     @noio.contextmanager
-    async def greet(self, guard: SelectorGuard[str], name: str) -> AsyncIterator[None]:
+    async def greet(self, guard: SelectorGuard[str], /, name: str) -> AsyncIterator[None]:
         async with selectors(guard) as (selector,):
             if selector is not None:
                 selector.result(f"Hello, {name}!")
         yield
 
     @greet.fn
-    def greet(self, guard: SelectorGuard[str], name: str) -> Iterator[None]:
+    def greet(self, guard: SelectorGuard[str], /, name: str) -> Iterator[None]:
         with selectors(guard) as (selector,):
             if selector is not None:
                 selector.result(f"Hello, {name}!")

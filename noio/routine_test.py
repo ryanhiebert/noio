@@ -12,6 +12,7 @@ from threading import Event
 from threading import get_ident
 from types import CoroutineType
 from typing import Any
+from typing import Final
 from typing import Self
 from typing import assert_type
 
@@ -137,6 +138,26 @@ def test_routine_methods_bind_both_call_forms():
         return first_result + second_result + unbound_result
 
     assert caller() == 55
+
+
+def test_routine_preserves_named_receiver_and_keyword_arguments() -> None:
+    class Calculator:
+        @routine
+        async def double(receiver, *, value: int) -> int:
+            return value * 2
+
+    calculator = Calculator()
+    assert assert_type(calculator.double(value=3), int) == 6
+    assert assert_type(Calculator.double(receiver=calculator, value=4), int) == 8
+
+    async def caller() -> None:
+        assert assert_type(await calculator.double.a(value=5), int) == 10
+        assert (
+            assert_type(await Calculator.double.a(receiver=calculator, value=6), int)
+            == 12
+        )
+
+    asyncio.run(caller())
 
 
 def test_routine_metadata_and_argument_signature_are_preserved():
@@ -1326,7 +1347,7 @@ def test_routine_with_different_self_types(async_runtime: AsyncRuntime) -> None:
 
     class Worker[F: Callable[[], int]]:
         def __init__(self, fn: F) -> None:
-            self.fn = fn
+            self.fn: Final = fn
 
         @routine
         async def run(  # pyright: ignore[reportRedeclaration]

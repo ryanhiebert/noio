@@ -5,6 +5,7 @@ from contextlib import AbstractContextManager
 from typing import Any
 from typing import Protocol
 
+from ._contextlib import ContextManager
 from ._contextlib import contextmanager
 from ._lock import Lock
 from .routine import cleared_mode
@@ -37,10 +38,18 @@ class _Selectable[T](Protocol):
     def __select__(self, guard: SelectorGuard[T], /) -> AbstractContextManager[Any]: ...
 
 
-class _RoutineSelectable[T](Protocol):
+class _DecoratedSelectable[T](Protocol):
     @contextmanager
     async def __select__(self, guard: SelectorGuard[T], /) -> AsyncIterator[Any]:
         yield
+
+
+class _ContextManagerSelectable[T](Protocol):
+    def __select__(self, guard: SelectorGuard[T], /) -> ContextManager[Any]: ...
+
+
+# Checkers can match the decorated descriptor or its bound callable.
+type _RoutineSelectable[T] = _DecoratedSelectable[T] | _ContextManagerSelectable[T]
 
 
 class _ClearedSelectable[T](Protocol):

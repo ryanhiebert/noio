@@ -16,6 +16,7 @@ import pytest
 from noio import cleared_mode
 from noio import contextmanager
 from noio import routine
+from noio._contextlib import ContextManager
 from noio._lock import Lock
 from noio.routine import Routine
 from noio.routine import _mode
@@ -735,6 +736,22 @@ def test_select_correlates_index_and_value() -> None:
         tuple[Literal[0], int] | tuple[Literal[1], str],
     )
     assert isinstance(select, Routine)
+
+
+def test_select_accepts_method_returning_context_manager(
+    async_runtime: AsyncRuntime,
+) -> None:
+    class Choice:
+        def __select__(self, guard: SelectorGuard[int], /) -> ContextManager[None]:
+            return _TypedChoice(42).__select__(guard)
+
+    choice = Choice()
+    assert assert_type(select(choice), tuple[Literal[0], int]) == (0, 42)
+
+    async def main() -> None:
+        assert assert_type(await select.a(choice), tuple[Literal[0], int]) == (0, 42)
+
+    async_runtime.run(main)
 
 
 @pytest.mark.parametrize("winner", [0, 1, 2])

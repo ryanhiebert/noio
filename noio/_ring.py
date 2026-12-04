@@ -85,7 +85,9 @@ class Ring[T]:
 
     @selectable
     @contextmanager
-    async def exchange(self, guard: SelectorGuard[T], value: T) -> AsyncIterator[None]:
+    async def exchange(
+        self, guard: SelectorGuard[T], /, value: T
+    ) -> AsyncIterator[None]:
         """Contribute a value and receive the preceding group member's value."""
 
         # Cover partial registration too: matching can be interrupted while

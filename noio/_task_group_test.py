@@ -379,7 +379,7 @@ def test_child_preserves_callable_type(async_runtime: AsyncRuntime) -> None:
         calls.append(value)
 
     @routine
-    async def asynchronous(value: int) -> None:
+    async def asynchronous(value: int, /) -> None:
         calls.append(value)
 
     ordinary_child = _Child[Callable[[int], None]](ordinary, (1,), {})

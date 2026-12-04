@@ -50,6 +50,14 @@ class _CompatibleFunctionDescriptor[**P, **F, R](Protocol):
     def __wrapped__(self) -> _CompatibleFunction[P, F, R]: ...
 
 
+# Bind against the two call signatures so a named receiver can satisfy
+# Concatenate's positional-only prefix.
+class _RoutineCalls[**P, R, **F](Protocol):
+    async def a(self, *args: P.args, **kwargs: P.kwargs) -> R: ...
+
+    def __call__(self, *args: F.args, **kwargs: F.kwargs) -> R: ...
+
+
 class Routine[**P, R, **F = P]:
     __name__: str
     __wrapped__: Callable[P, Coroutine[Any, Any, R]]
@@ -126,14 +134,14 @@ class Routine[**P, R, **F = P]:
 
     @overload
     def __get__[T, **B, **C](
-        self: Routine[Concatenate[type[T], B], R, Concatenate[type[T], C]],
+        self: _RoutineCalls[Concatenate[type[T], B], R, Concatenate[type[T], C]],
         instance: T | None,
         owner: type[T],
     ) -> Routine[B, R, C]: ...
 
     @overload
     def __get__[T, **B, **C](
-        self: Routine[Concatenate[T, B], R, Concatenate[T, C]],
+        self: _RoutineCalls[Concatenate[T, B], R, Concatenate[T, C]],
         instance: T,
         owner: type[T] | None = None,
     ) -> Routine[B, R, C]: ...
@@ -142,7 +150,7 @@ class Routine[**P, R, **F = P]:
     # its ordinary call interface.
     @overload
     def __get__[T, **B](
-        self: Routine[P, R, Concatenate[T, B]],
+        self: _RoutineCalls[P, R, Concatenate[T, B]],
         instance: T,
         owner: type[T] | None = None,
     ) -> Callable[B, R]: ...
@@ -218,14 +226,14 @@ class Function[**P, R]:
 
     @overload
     def __get__[T, **B](
-        self: Function[Concatenate[type[T], B], R],
+        self: Callable[Concatenate[type[T], B], R],
         instance: T | None,
         owner: type[T],
     ) -> Function[B, R]: ...
 
     @overload
     def __get__[T, **B](
-        self: Function[Concatenate[T, B], R],
+        self: Callable[Concatenate[T, B], R],
         instance: T,
         owner: type[T] | None = None,
     ) -> Function[B, R]: ...

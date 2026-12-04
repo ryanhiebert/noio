@@ -20,7 +20,7 @@ from .selectable import selectors
 @selectable
 @contextmanager
 async def sleep(  # pyright: ignore[reportRedeclaration]
-    guard: SelectorGuard[None], seconds: float
+    guard: SelectorGuard[None], /, seconds: float
 ) -> AsyncIterator[None]:
     """Wait for a duration; prepare a timeout with sleep.select(seconds)."""
     if not seconds >= 0:

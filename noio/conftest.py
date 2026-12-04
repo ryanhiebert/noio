@@ -112,7 +112,13 @@ def async_runtime(request: pytest.FixtureRequest) -> AsyncRuntime:
     return AsyncRuntime(run, checkpoint, event, concurrently, cancel)
 
 
-type SyncCheck = Callable[[Callable[[], None]], None]
+class SyncCheck(Protocol):
+    @property
+    def __name__(self) -> str: ...
+
+    def __call__(self, checkpoint: Callable[[], None], /) -> None: ...
+
+
 type RunSync = Callable[[SyncCheck], None]
 
 

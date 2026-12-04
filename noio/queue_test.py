@@ -3,6 +3,8 @@ from collections.abc import AsyncIterator
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event as ThreadEvent
+from typing import Literal
+from typing import assert_type
 
 import anyio
 import pytest
@@ -26,9 +28,9 @@ from .conftest import RunSync
 def _check_sync(checkpoint: Callable[[], None]) -> None:
     queue = Queue[int]()
     for value in range(20):
-        assert queue.put(value) is None
+        assert assert_type(queue.put(value=value), None) is None
     for value in range(20):
-        assert queue.get() == value
+        assert assert_type(queue.get(), int) == value
     bounded = Queue[int](1)
     assert select(bounded.get.select(), bounded.put.select(1)) == (1, None)
     assert bounded.get() == 1
@@ -40,7 +42,7 @@ def _check_sync(checkpoint: Callable[[], None]) -> None:
     assert select(bounded.get.select(), bounded.put.select(5)) == (0, 4)
     assert not bounded._queue
     assert select(bounded.put.select(6), bounded.get.select()) == (0, None)
-    assert bounded.get() == 6
+    assert assert_type(select(bounded.get.select()), tuple[Literal[0], int]) == (0, 6)
     assert not bounded._getters and not bounded._putters
     bounded.shutdown()
     bounded.shutdown()
@@ -67,13 +69,13 @@ def test_async_calls_and_backpressure(async_runtime: AsyncRuntime) -> None:
 
         async def producer() -> None:
             for value in range(30):
-                await queue.put.a(value)
+                assert_type(await queue.put.a(value), None)
             await queue.shutdown.a()
 
         async def consumer() -> None:
             while True:
                 try:
-                    values.append(await queue.get.a())
+                    values.append(assert_type(await queue.get.a(), int))
                 except ShutDown:
                     return
 

@@ -164,14 +164,14 @@ class _ContextManagerFactory[**P, T]:
 
     @overload
     def __get__[O, **A](
-        self: _ContextManagerFactory[Concatenate[type[O], A], T],
+        self: Callable[Concatenate[type[O], A], ContextManager[T]],
         instance: O | None,
         owner: type[O],
     ) -> _ContextManagerFactory[A, T]: ...
 
     @overload
     def __get__[O, **A](
-        self: _ContextManagerFactory[Concatenate[O, A], T],
+        self: Callable[Concatenate[O, A], ContextManager[T]],
         instance: O,
         owner: type[O] | None = None,
     ) -> _ContextManagerFactory[A, T]: ...

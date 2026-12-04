@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com).
 
+[Unreleased]
+------------
+
+### Fixed
+
+- Built-in selectable registrations use positional-only guards,
+  allowing type checkers such as ty to resolve their parameter types.
+- Type checkers can bind routine and selectable methods with named receivers
+  and infer selection results from methods that return a noio context manager.
+
 [0.3] - 2026-11-03
 -----------------
 

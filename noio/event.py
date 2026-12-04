@@ -37,7 +37,7 @@ class Event:
 
     @selectable
     @contextmanager
-    async def wait(self, guard: SelectorGuard[None]) -> AsyncIterator[None]:
+    async def wait(self, guard: SelectorGuard[None], /) -> AsyncIterator[None]:
         """Wait for completion, returning None; prepare with wait.select()."""
         async with self._lock, selectors(guard) as (selector,):
             if selector is not None:

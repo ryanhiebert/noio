@@ -82,7 +82,7 @@ class Queue[T]:
 
     @selectable
     @contextmanager
-    async def get(self, guard: SelectorGuard[T]) -> AsyncIterator[None]:
+    async def get(self, guard: SelectorGuard[T], /) -> AsyncIterator[None]:
         """Wait for and remove the oldest value, or raise ShutDown after draining."""
 
         try:
@@ -102,7 +102,7 @@ class Queue[T]:
 
     @selectable
     @contextmanager
-    async def put(self, guard: SelectorGuard[None], value: T) -> AsyncIterator[None]:
+    async def put(self, guard: SelectorGuard[None], /, value: T) -> AsyncIterator[None]:
         """Wait for space and store value, or raise ShutDown after shutdown."""
 
         try:

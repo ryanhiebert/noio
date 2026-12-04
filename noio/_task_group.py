@@ -17,6 +17,7 @@ from contextlib import contextmanager as sync_contextmanager
 from contextvars import copy_context
 from inspect import iscoroutinefunction
 from typing import Any
+from typing import Final
 from typing import Protocol
 from typing import Self
 
@@ -49,7 +50,7 @@ class _Child[F: Callable[..., Any]]:
     ) -> None:
         self._cancellation = cancellation or _CancellationContext()
         self._scope = scope
-        self.fn = fn
+        self.fn: Final = fn
         self.args = args
         self.kwargs = kwargs
         self.error: BaseException | None = None

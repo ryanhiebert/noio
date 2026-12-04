@@ -165,11 +165,27 @@ class _UnboundRoutineCall[**P, T](Protocol):
     def select(self, *args: P.args, **kwargs: P.kwargs) -> _RoutineOperation[T]: ...
 
 
-class _CallOverrides:
+# Match the registration signature so named parameters can satisfy
+# Concatenate's positional-only prefix.
+class _RegistrationCall[**P](Protocol):
+    _register: Any
+    _unbound: bool
+
+    @property
+    def _registration_callable(self) -> Callable[P, AbstractContextManager[Any]]: ...
+
+    def _runner(self) -> Routine[..., Any]: ...
+
+
+class _CallOverrides[**P]:
     _register: Any
     _unbound: bool
     _call: Callable[..., Any] | None = None
     _operation: type[_Operation[Any]] | type[_RoutineOperation[Any]] = _Operation
+
+    @property
+    def _registration_callable(self) -> Callable[P, AbstractContextManager[Any]]:
+        return self._register
 
     def _runner(self) -> Routine[..., Any]:
         if isinstance(self._call, Routine) and not current_cancellations():
@@ -227,7 +243,7 @@ class _CallOverrides:
         return result
 
 
-class _SelectableCall[**P](_CallOverrides):
+class _SelectableCall[**P](_CallOverrides[P]):
     def __init__(
         self,
         register: Callable[P, AbstractContextManager[Any]],
@@ -240,24 +256,24 @@ class _SelectableCall[**P](_CallOverrides):
 
     @overload
     def call[**A, T](
-        self: _SelectableCall[Concatenate[SelectorGuard[T], A]], fn: Routine[A, T], /
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]], fn: Routine[A, T], /
     ) -> _DirectRoutineSelectableCall[P]: ...
 
     @overload
     def call[O, **A, T](
-        self: _SelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         fn: Routine[Concatenate[O, A], T],
         /,
     ) -> _DirectRoutineSelectableCall[P]: ...
 
     @overload
     def call[**A, T](
-        self: _SelectableCall[Concatenate[SelectorGuard[T], A]], fn: Callable[A, T], /
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]], fn: Callable[A, T], /
     ) -> _SelectableCall[P]: ...
 
     @overload
     def call[O, **A, T](
-        self: _SelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         fn: Callable[Concatenate[O, A], T],
         /,
     ) -> _SelectableCall[P]: ...
@@ -267,14 +283,14 @@ class _SelectableCall[**P](_CallOverrides):
         return self._with_call(fn)
 
     def select[**A, T](
-        self: _SelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         *args: A.args,
         **kwargs: A.kwargs,
     ) -> _Operation[T]:
         return _Operation(self._register, args, kwargs, self._unbound)
 
     def __call__[**A, T](
-        self: _SelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         *args: A.args,
         **kwargs: A.kwargs,
     ) -> T:
@@ -282,14 +298,14 @@ class _SelectableCall[**P](_CallOverrides):
 
     @overload
     def __get__[O, **A, T](
-        self: _SelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: None,
         owner: type[O],
     ) -> _UnboundCall[Concatenate[O, A], T]: ...
 
     @overload
     def __get__[O, **A, T](
-        self: _SelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: O,
         owner: type[O] | None = None,
     ) -> _SelectableCall[Concatenate[SelectorGuard[T], A]]: ...
@@ -305,14 +321,14 @@ class _UnboundDirectRoutineCall[**P, T](_UnboundCall[P, T], Protocol):
 class _DirectRoutineSelectableCall[**P](_SelectableCall[P]):
     @overload
     def call_fn[**A, T](
-        self: _DirectRoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         fn: Callable[A, T],
         /,
     ) -> _DirectRoutineSelectableCall[P]: ...
 
     @overload
     def call_fn[O, **A, T](
-        self: _DirectRoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         fn: Callable[Concatenate[O, A], T],
         /,
     ) -> _DirectRoutineSelectableCall[P]: ...
@@ -322,7 +338,7 @@ class _DirectRoutineSelectableCall[**P](_SelectableCall[P]):
         return self._with_call_fn(fn)
 
     async def a[**A, T](
-        self: _DirectRoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         *args: A.args,
         **kwargs: A.kwargs,
     ) -> T:
@@ -330,14 +346,14 @@ class _DirectRoutineSelectableCall[**P](_SelectableCall[P]):
 
     @overload
     def __get__[O, **A, T](
-        self: _DirectRoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: None,
         owner: type[O],
     ) -> _UnboundDirectRoutineCall[Concatenate[O, A], T]: ...
 
     @overload
     def __get__[O, **A, T](
-        self: _DirectRoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: O,
         owner: type[O] | None = None,
     ) -> _DirectRoutineSelectableCall[Concatenate[SelectorGuard[T], A]]: ...
@@ -346,7 +362,7 @@ class _DirectRoutineSelectableCall[**P](_SelectableCall[P]):
         return self._bind(instance, owner)
 
 
-class _RoutineSelectableCall[**P](_CallOverrides):
+class _RoutineSelectableCall[**P](_CallOverrides[P]):
     _operation = _RoutineOperation
 
     def __init__(
@@ -358,28 +374,28 @@ class _RoutineSelectableCall[**P](_CallOverrides):
 
     @overload
     def call[**A, T](
-        self: _RoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         fn: Routine[A, T],
         /,
     ) -> _RoutineDirectSelectableCall[P]: ...
 
     @overload
     def call[O, **A, T](
-        self: _RoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         fn: Routine[Concatenate[O, A], T],
         /,
     ) -> _RoutineDirectSelectableCall[P]: ...
 
     @overload
     def call[**A, T](
-        self: _RoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         fn: Callable[A, T],
         /,
     ) -> _RoutineSelectableCall[P]: ...
 
     @overload
     def call[O, **A, T](
-        self: _RoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         fn: Callable[Concatenate[O, A], T],
         /,
     ) -> _RoutineSelectableCall[P]: ...
@@ -395,21 +411,21 @@ class _RoutineSelectableCall[**P](_CallOverrides):
         return result
 
     def select[**A, T](
-        self: _RoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         *args: A.args,
         **kwargs: A.kwargs,
     ) -> _RoutineOperation[T]:
         return _RoutineOperation(self._register, args, kwargs, self._unbound)
 
     def __call__[**A, T](
-        self: _RoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         *args: A.args,
         **kwargs: A.kwargs,
     ) -> T:
         return self._runner()(*args, **kwargs)
 
     async def a[**A, T](
-        self: _RoutineSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         *args: A.args,
         **kwargs: A.kwargs,
     ) -> T:
@@ -417,14 +433,14 @@ class _RoutineSelectableCall[**P](_CallOverrides):
 
     @overload
     def __get__[O, **A, T](
-        self: _RoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: None,
         owner: type[O],
     ) -> _UnboundRoutineCall[Concatenate[O, A], T]: ...
 
     @overload
     def __get__[O, **A, T](
-        self: _RoutineSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: O,
         owner: type[O] | None = None,
     ) -> _RoutineSelectableCall[Concatenate[SelectorGuard[T], A]]: ...
@@ -436,14 +452,14 @@ class _RoutineSelectableCall[**P](_CallOverrides):
 class _RoutineDirectSelectableCall[**P](_RoutineSelectableCall[P]):
     @overload
     def call_fn[**A, T](
-        self: _RoutineDirectSelectableCall[Concatenate[SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[SelectorGuard[T], A]],
         fn: Callable[A, T],
         /,
     ) -> _RoutineDirectSelectableCall[P]: ...
 
     @overload
     def call_fn[O, **A, T](
-        self: _RoutineDirectSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         fn: Callable[Concatenate[O, A], T],
         /,
     ) -> _RoutineDirectSelectableCall[P]: ...
@@ -454,14 +470,14 @@ class _RoutineDirectSelectableCall[**P](_RoutineSelectableCall[P]):
 
     @overload
     def __get__[O, **A, T](
-        self: _RoutineDirectSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: None,
         owner: type[O],
     ) -> _UnboundRoutineCall[Concatenate[O, A], T]: ...
 
     @overload
     def __get__[O, **A, T](
-        self: _RoutineDirectSelectableCall[Concatenate[O, SelectorGuard[T], A]],
+        self: _RegistrationCall[Concatenate[O, SelectorGuard[T], A]],
         instance: O,
         owner: type[O] | None = None,
     ) -> _RoutineDirectSelectableCall[Concatenate[SelectorGuard[T], A]]: ...
